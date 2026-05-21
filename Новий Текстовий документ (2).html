@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ужгород — Магія Закарпаття</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;800;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for generative audio synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Montserrat', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e1b18;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #db2777;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #be185d;
+        }
+        /* Sakuras overlay */
+        #sakura-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        /* Glassmorphism utility */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .glass-panel-dark {
+            background: rgba(15, 12, 12, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        /* Floating animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating {
+            animation: float 4s ease-in-out infinite;
+        }
+        /* Pulse for interactive nodes */
+        @keyframes map-pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(236, 72, 153, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); }
+        }
+        .pulse-node {
+            animation: map-pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#120e0d] text-gray-100 overflow-x-hidden">
+
+    <!-- Audio & Navigation Top Bar -->
+    <nav class="fixed top-0 left-0 w-full z-50 glass-panel-dark px-4 py-3 md:px-8 flex justify-between items-center shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-pink-500 rounded-full flex items-center justify-center shadow-lg shadow-pink-500/50">
+                <i class="fa-solid fa-seedling text-white text-lg"></i>
+            </div>
+            <div>
+                <span class="text-xl font-black tracking-wider text-pink-400 font-display">УЖГОРОД</span>
+                <span class="text-xs block text-gray-400 uppercase tracking-widest font-semibold">Магія Закарпаття</span>
+            </div>
+        </div>
+
+        <!-- Menu Links -->
+        <div class="hidden md:flex items-center gap-6 font-semibold text-sm">
+            <a href="#about" class="hover:text-pink-400 transition-colors">Про місто</a>
+            <a href="#creation-story" class="hover:text-pink-400 transition-colors text-amber-300 font-bold">Як народився</a>
+            <a href="#history-timeline" class="hover:text-pink-400 transition-colors">Хроніка</a>
+            <a href="#sculptures" class="hover:text-pink-400 transition-colors">Міні-скульптури</a>
+            <a href="#attractions" class="hover:text-pink-400 transition-colors">Пам'ятки</a>
+            <a href="#atmosphere" class="hover:text-pink-400 transition-colors">Атмосфера</a>
+            <a href="#quiz" class="hover:text-pink-400 transition-colors">Квіз-гра</a>
+        </div>
+
+        <!-- Atmospheric Sound Controller -->
+        <div class="flex items-center gap-2">
+            <button id="btn-sound" class="flex items-center gap-2 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white px-4 py-2 rounded-full font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95">
+                <i class="fa-solid fa-play" id="sound-icon"></i>
+                <span id="sound-text">Звуки міста</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative min-h-screen flex items-center justify-center overflow-hidden pt-16 bg-gradient-to-b from-[#1c1211] to-[#120e0d]">
+        <canvas id="sakura-canvas"></canvas>
+        
+        <!-- Gradient overlay -->
+        <div class="absolute inset-0 bg-radial-at-c from-transparent via-[#120e0d]/50 to-[#120e0d] z-0"></div>
+
+        <div class="container mx-auto px-4 text-center z-20 max-w-4xl">
+            <!-- Badges -->
+            <div class="inline-flex items-center gap-2 bg-pink-900/40 border border-pink-500/30 px-4 py-1.5 rounded-full text-pink-300 font-bold text-xs uppercase tracking-wider mb-6 floating">
+                <i class="fa-solid fa-heart text-pink-500 animate-pulse"></i> Найзатишніший куточок України
+            </div>
+
+            <!-- Title -->
+            <h1 class="text-5xl md:text-8xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-pink-100 to-pink-300 font-display mb-6">
+                Відкрий свій <br>
+                <span class="text-pink-500 drop-shadow-[0_0_35px_rgba(236,72,153,0.5)]">Ужгород</span>
+            </h1>
+
+            <p class="text-lg md:text-xl text-gray-300 font-light max-w-2xl mx-auto leading-relaxed mb-8">
+                Місто квітучих сакур, ароматів міцної кави, старовинних замкових легенд та затишних вуличок вздовж річки Уж. Відчуйте його серце прямо зараз.
+            </p>
+
+            <!-- CTA Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="#creation-story" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-amber-500 to-pink-600 text-white font-bold rounded-xl shadow-lg shadow-amber-500/20 hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all text-center">
+                    <i class="fa-solid fa-hourglass-start mr-2"></i> Дізнатись як народився Ужгород
+                </a>
+                <a href="#sculptures" class="w-full sm:w-auto px-8 py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold rounded-xl transition-all text-center">
+                    <i class="fa-solid fa-map-location-dot mr-2"></i> Шукати міні-скульптури
+                </a>
+            </div>
+
+            <!-- Scroll Indicator -->
+            <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-2 text-gray-400 animate-bounce">
+                <span class="text-xs uppercase tracking-widest font-semibold">Гортати вниз</span>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- About Section -->
+    <section id="about" class="py-24 relative z-20">
+        <div class="container mx-auto px-4 max-w-6xl">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                
+                <!-- Left: Interactive Card Stack / Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glass-panel p-6 rounded-3xl relative overflow-hidden group hover:border-pink-500/40 transition-all">
+                        <div class="absolute -right-8 -bottom-8 text-pink-500/10 text-9xl font-bold group-hover:scale-110 transition-transform">☕</div>
+                        <h4 class="text-pink-400 font-bold text-lg mb-2">Кавова Столиця</h4>
+                        <p class="text-xs text-gray-300 leading-relaxed">В Ужгороді кава — це релігія. Тут не просто п'ють каву, тут ведуть «кавові бесіди».</p>
+                    </div>
+                    <div class="glass-panel p-6 rounded-3xl mt-6 relative overflow-hidden group hover:border-pink-500/40 transition-all">
+                        <div class="absolute -right-8 -bottom-8 text-pink-500/10 text-9xl font-bold group-hover:scale-110 transition-transform">🌸</div>
+                        <h4 class="text-pink-400 font-bold text-lg mb-2">Алея Сакур</h4>
+                        <p class="text-xs text-gray-300 leading-relaxed">Навесні місто перетворюється на рожеву хмару завдяки тисячам японських вишень.</p>
+                    </div>
+                    <div class="glass-panel p-6 rounded-3xl relative overflow-hidden group hover:border-pink-500/40 transition-all">
+                        <div class="absolute -right-8 -bottom-8 text-pink-500/10 text-9xl font-bold group-hover:scale-110 transition-transform">🏰</div>
+                        <h4 class="text-pink-400 font-bold text-lg mb-2">Ужгородський Замок</h4>
+                        <p class="text-xs text-gray-300 leading-relaxed">Стародавня фортеця X-XVI ст., що зберігає таємницю Білої Діви.</p>
+                    </div>
+                    <div class="glass-panel p-6 rounded-3xl mt-6 relative overflow-hidden group hover:border-pink-500/40 transition-all">
+                        <div class="absolute -right-8 -bottom-8 text-pink-500/10 text-9xl font-bold group-hover:scale-110 transition-transform">🌿</div>
+                        <h4 class="text-pink-400 font-bold text-lg mb-2">Липова Алея</h4>
+                        <p class="text-xs text-gray-300 leading-relaxed">Найдовша липова алея в Європі протяжністю 2.2 км уздовж річки Уж.</p>
+                    </div>
+                </div>
+
+                <!-- Right: Description and Highlights -->
+                <div class="space-y-6">
+                    <h2 class="text-4xl md:text-5xl font-black font-display text-transparent bg-clip-text bg-gradient-to-r from-white to-pink-200">
+                        Ужгород — місто, де час тече інакше
+                    </h2>
+                    <p class="text-gray-300 leading-relaxed">
+                        Розташоване біля самого підніжжя Карпатських гір, на кордоні зі Словаччиною, Ужгород поєднує в собі європейський шарм, середньовічну велич та неповторну закарпатську гостинність. Це місто мультикультурності, де переплелись українські, угорські, словацькі та австрійські традиції.
+                    </p>
+                    <p class="text-gray-300 leading-relaxed">
+                        Ужгород зачаровує з першого подиху повітря, просоченого кавовим ароматом, з першого погляду на витончену річку Уж, що розділяє місто на Старий та Новий береги.
+                    </p>
+                    
+                    <div class="p-6 bg-pink-950/20 border border-pink-500/20 rounded-2xl flex items-start gap-4">
+                        <div class="text-3xl text-pink-400 mt-1">💡</div>
+                        <div>
+                            <h5 class="font-bold text-white mb-1">Чи знали ви?</h5>
+                            <p class="text-sm text-gray-400">В Ужгороді діє унікальна традиція міні-скульптурок. Вони ховаються на перилах набережної та в історичних завулках, створюючи справжній міський квест!</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Creation and Legend Story Section -->
+    <section id="creation-story" class="py-24 bg-[#140f0e] border-t border-b border-white/5 relative overflow-hidden z-20">
+        <div class="absolute right-0 top-0 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute left-0 bottom-0 w-80 h-80 bg-pink-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="container mx-auto px-4 max-w-6xl">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-amber-400 uppercase tracking-widest font-bold text-xs"><i class="fa-solid fa-scroll mr-2"></i> Першоджерела та міфи</span>
+                <h2 class="text-3xl md:text-5xl font-black font-display mt-2 mb-4">Як народився Ужгород</h2>
+                <p class="text-gray-400 text-sm md:text-base">
+                    Зазирніть крізь тумани століть. Наше місто народилося на стику вогняного дихання вулканів, мужності слов'янських воїнів та таємничих легенд про закарпатських зміїв. Оберіть главу хроніки, щоб розкрити таємницю.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                <!-- Left: Interactive Book Chapters Navigator -->
+                <div class="lg:col-span-4 flex flex-col gap-4">
+                    <button onclick="selectStoryChapter(0)" id="chapter-btn-0" class="chapter-btn w-full text-left p-6 rounded-2xl border bg-amber-500/10 border-amber-500/40 text-white hover:border-amber-400 transition-all duration-300 flex gap-4 items-center shadow-lg shadow-amber-500/5">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-xl font-bold shrink-0">
+                            🌋
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm md:text-base">Вулканічне серце</h4>
+                            <span class="text-xs text-amber-400/80">Геологічні витоки замку</span>
+                        </div>
+                    </button>
+
+                    <button onclick="selectStoryChapter(1)" id="chapter-btn-1" class="chapter-btn w-full text-left p-6 rounded-2xl border bg-white/5 border-white/5 text-gray-300 hover:bg-white/10 hover:border-white/10 transition-all duration-300 flex gap-4 items-center">
+                        <div class="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-300 flex items-center justify-center text-xl font-bold shrink-0">
+                            🛡️
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm md:text-base">Легенда про Лаборця</h4>
+                            <span class="text-xs text-gray-400">Фортеця білих хорватів</span>
+                        </div>
+                    </button>
+
+                    <button onclick="selectStoryChapter(2)" id="chapter-btn-2" class="chapter-btn w-full text-left p-6 rounded-2xl border bg-white/5 border-white/5 text-gray-300 hover:bg-white/10 hover:border-white/10 transition-all duration-300 flex gap-4 items-center">
+                        <div class="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-300 flex items-center justify-center text-xl font-bold shrink-0">
+                            🐍
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm md:text-base">Унг чи Уж? Назва</h4>
+                            <span class="text-xs text-gray-400">Таємниці річкових зміїв</span>
+                        </div>
+                    </button>
+
+                    <button onclick="selectStoryChapter(3)" id="chapter-btn-3" class="chapter-btn w-full text-left p-6 rounded-2xl border bg-white/5 border-white/5 text-gray-300 hover:bg-white/10 hover:border-white/10 transition-all duration-300 flex gap-4 items-center">
+                        <div class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-300 flex items-center justify-center text-xl font-bold shrink-0">
+                            🏇
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm md:text-base">Прихід Мадярів</h4>
+                            <span class="text-xs text-gray-400">Переломний 896 рік</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Right: Active Chapter Immersive Content Viewer -->
+                <div class="lg:col-span-8 glass-panel rounded-3xl p-8 md:p-10 border border-white/10 flex flex-col justify-between relative overflow-hidden transition-all duration-500 min-h-[450px]" id="story-viewer-card">
+                    <div class="absolute -right-20 -bottom-20 text-[12rem] font-bold text-white/5 select-none pointer-events-none font-display" id="story-viewer-bg-char">🌋</div>
+                    
+                    <!-- Content dynamic section -->
+                    <div class="space-y-6 relative z-10">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs bg-amber-500/20 text-amber-300 font-extrabold px-3 py-1 rounded-full uppercase tracking-wider" id="story-badge">Частина 1: Природний Щит</span>
+                            <span class="text-gray-500 text-xs flex items-center gap-1"><i class="fa-solid fa-calendar-days text-amber-500"></i> Пліоценовий період (6 млн років тому)</span>
+                        </div>
+
+                        <h3 class="text-2xl md:text-4xl font-black text-white font-display" id="story-title">Вогняне народження Замкової гори</h3>
+                        
+                        <p class="text-gray-300 leading-relaxed text-sm md:text-base" id="story-text">
+                            Мало хто знає, але унікальне розташування Ужгорода зумовлене давньою вулканічною активністю Карпатської системи. Замкова гора, на якій величаво стоїть фортеця, — це не просто пагорб, а згаслий мільйони років тому вулкан! Лавові потоки створили ідеальний стрімкий стрімчак із крутими схилами з трьох боків. Природа власноруч викувала досконале місце для неприступної військової фортеці, яка згодом об'єднала довкола себе ремісників та землеробів, заклавши основу майбутнього міста.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                            <div class="p-4 bg-amber-950/20 border border-amber-500/20 rounded-xl">
+                                <h5 class="font-bold text-amber-400 text-xs uppercase mb-1">Природний ландшафт</h5>
+                                <p class="text-xs text-gray-400">Вулканічний туф та базальт стали головними матеріалами для будівництва перших стін ужгородського замку.</p>
+                            </div>
+                            <div class="p-4 bg-pink-950/20 border border-pink-500/20 rounded-xl">
+                                <h5 class="font-bold text-pink-400 text-xs uppercase mb-1">Магічний ефект</h5>
+                                <p class="text-xs text-gray-400">Ужгородська улоговина захищена від північних вітрів Карпатським хребтом, що робить клімат неймовірно теплим.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Trigger sound for chapter -->
+                    <div class="mt-8 pt-6 border-t border-white/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative z-10">
+                        <div class="flex items-center gap-2 text-xs text-gray-400">
+                            <span class="p-1.5 bg-amber-500/20 text-amber-300 rounded-lg"><i class="fa-solid fa-headphones"></i></span>
+                            <span>Кожна глава має свій звуковий тон. Увімкніть звук угорі сайту!</span>
+                        </div>
+                        <button onclick="playChapterSound()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-black font-extrabold rounded-xl text-xs uppercase tracking-wider transition-all shadow-md flex items-center gap-2">
+                            <i class="fa-solid fa-volume-high"></i> Слухати відлуння епохи
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- History Timeline Section -->
+    <section id="history-timeline" class="py-24 bg-[#15100f] relative z-20 border-t border-b border-white/5">
+        <div class="container mx-auto px-4 max-w-6xl">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <span class="text-pink-500 uppercase tracking-widest font-bold text-sm">Шлях крізь століття</span>
+                <h2 class="text-3xl md:text-5xl font-black font-display mt-2 mb-4">Історія Ужгорода</h2>
+                <p class="text-gray-400 text-sm md:text-base">
+                    Від легендарного заснування князем Лаборцем до сучасної європейської кавової столиці України. Оберіть епоху, щоб дізнатися її таємниці.
+                </p>
+            </div>
+
+            <!-- Timeline Navigation Tabs -->
+            <div class="flex flex-wrap justify-center gap-2 md:gap-4 mb-12">
+                <button onclick="selectEra(0)" class="era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/10 bg-pink-500 text-white transition-all shadow-lg shadow-pink-500/10">IX-XI ст.</button>
+                <button onclick="selectEra(1)" class="era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/5 bg-white/5 hover:bg-white/10 text-gray-300 transition-all">XIV-XVII ст.</button>
+                <button onclick="selectEra(2)" class="era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/5 bg-white/5 hover:bg-white/10 text-gray-300 transition-all">XVIII-XIX ст.</button>
+                <button onclick="selectEra(3)" class="era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/5 bg-white/5 hover:bg-white/10 text-gray-300 transition-all">1919-1938 рр.</button>
+                <button onclick="selectEra(4)" class="era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/5 bg-white/5 hover:bg-white/10 text-gray-300 transition-all">Радянський період</button>
+                <button onclick="selectEra(5)" class="era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/5 bg-white/5 hover:bg-white/10 text-gray-300 transition-all">Сучасність</button>
+            </div>
+
+            <!-- Era Content Display Card -->
+            <div id="era-card" class="glass-panel rounded-3xl p-8 md:p-12 transition-all duration-300 min-h-[350px] flex flex-col justify-between border border-white/10 relative overflow-hidden">
+                <!-- Background decorative year text -->
+                <div id="era-bg-year" class="absolute -right-10 -bottom-10 text-[10rem] md:text-[14rem] font-black text-pink-500/5 select-none pointer-events-none font-display">872</div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                    <!-- Left: Era details -->
+                    <div class="lg:col-span-8 space-y-6">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl" id="era-emoji">🛡️</span>
+                            <span class="text-xs bg-pink-500/20 text-pink-400 font-bold px-3 py-1 rounded-full uppercase tracking-wider" id="era-subtitle">Заснування та Русь</span>
+                        </div>
+                        <h3 class="text-2xl md:text-4xl font-black text-white font-display" id="era-title">Епоха Князя Лаборця</h3>
+                        <p class="text-gray-300 leading-relaxed text-sm md:text-base" id="era-desc">
+                            Історія Ужгорода починається в глибоку давнину. Наприкінці IX століття на Замковій горі існувало біле укріплене городище слов'янського племені білих хорватів. Керував ним легендарний князь Лаборець. У 896 році угорські племена штурмували фортецю. Лаборець героїчно захищав місто, але змушений був відступити і загинув біля річки, яку пізніше назвали його ім'ям. Це заклало початок багатовікового переплетіння української та угорської історій.
+                        </p>
+                        
+                        <!-- History Fact Box -->
+                        <div class="p-4 bg-pink-950/20 border border-pink-500/20 rounded-2xl flex items-start gap-3">
+                            <span class="text-xl">📜</span>
+                            <div>
+                                <h4 class="font-bold text-pink-300 text-xs uppercase tracking-wide">Історична пам'ятка</h4>
+                                <p class="text-xs text-gray-400" id="era-fact">Перша письмова згадка про місто датується 903 роком в угорській хроніці "Gesta Hungarorum".</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Era Graphics / Symbol -->
+                    <div class="lg:col-span-4 flex justify-center">
+                        <div class="w-48 h-48 md:w-64 md:h-64 rounded-full bg-gradient-to-tr from-pink-500/20 to-purple-500/20 border border-pink-500/25 flex items-center justify-center relative shadow-2xl">
+                            <div class="text-8xl md:text-9xl animate-bounce" style="animation-duration: 6s" id="era-symbol">🏰</div>
+                            <div class="absolute inset-0 rounded-full bg-pink-500/5 blur-xl"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Mini-Sculptures Map section -->
+    <section id="sculptures" class="py-24 bg-[#181312] relative">
+        <div class="container mx-auto px-4 max-w-6xl">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <span class="text-pink-500 uppercase tracking-widest font-bold text-sm">Інтерактивний Квест (8 Локацій)</span>
+                <h2 class="text-3xl md:text-5xl font-black font-display mt-2 mb-4">Ужгородські міні-скульптури</h2>
+                <p class="text-gray-400 text-sm md:text-base">
+                    Клікніть на позначки на нашій інтерактивній карті річки Уж, щоб познайомитись з найвідомішими крихітними бронзовими мешканцями міста!
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                <!-- Map Area (Column 1-7) -->
+                <div class="lg:col-span-7 glass-panel rounded-3xl p-6 flex flex-col justify-between min-h-[420px] relative overflow-hidden">
+                    <div class="absolute top-4 left-4 bg-black/40 border border-white/10 px-3 py-1 rounded-full text-xs text-gray-300 z-10 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-pink-500 animate-pulse"></span>
+                        Натискайте на гарячі точки
+                    </div>
+
+                    <!-- Simplified Interactive Map of Uzh River -->
+                    <div class="relative w-full h-[380px] bg-[#1d1615] rounded-2xl overflow-hidden shadow-inner border border-white/5 flex items-center justify-center">
+                        <!-- Custom SVG River Curve representing River Uzh -->
+                        <svg class="absolute inset-0 w-full h-full opacity-30 pointer-events-none" viewBox="0 0 500 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M -50,150 C 150,120 100,280 300,240 C 400,220 450,120 600,80" stroke="#3b82f6" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M -50,150 C 150,120 100,280 300,240 C 400,220 450,120 600,80" stroke="#60a5fa" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" class="animate-pulse"/>
+                        </svg>
+
+                        <!-- Landmark elements -->
+                        <div class="absolute top-10 right-24 text-gray-500 text-[10px] md:text-xs font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded">Замок 🏰</div>
+                        <div class="absolute bottom-16 left-12 text-gray-500 text-[10px] md:text-xs font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded">Нове Місто 🏢</div>
+                        <div class="absolute top-1/2 left-1/4 text-gray-500 text-[10px] md:text-xs font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded">Пішохідний міст 🌉</div>
+
+                        <!-- Interactive Nodes / Buttons (8 Скульптур) -->
+                        <!-- 1. Свободка -->
+                        <button onclick="selectSculpture(0)" class="sculpture-node pulse-node absolute top-[140px] left-[180px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="0">
+                            1
+                        </button>
+                        <!-- 2. Миколайчик -->
+                        <button onclick="selectSculpture(1)" class="sculpture-node pulse-node absolute top-[210px] left-[220px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="1">
+                            2
+                        </button>
+                        <!-- 3. Кротон -->
+                        <button onclick="selectSculpture(2)" class="sculpture-node pulse-node absolute top-[120px] left-[320px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="2">
+                            3
+                        </button>
+                        <!-- 4. Джон Леннон -->
+                        <button onclick="selectSculpture(3)" class="sculpture-node pulse-node absolute top-[230px] left-[120px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="3">
+                            4
+                        </button>
+                        <!-- 5. Вояка Швейк -->
+                        <button onclick="selectSculpture(4)" class="sculpture-node pulse-node absolute top-[165px] left-[90px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="4">
+                            5
+                        </button>
+                        <!-- 6. Енді Воргол -->
+                        <button onclick="selectSculpture(5)" class="sculpture-node pulse-node absolute top-[85px] left-[270px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="5">
+                            6
+                        </button>
+                        <!-- 7. Кубик Рубіка -->
+                        <button onclick="selectSculpture(6)" class="sculpture-node pulse-node absolute top-[260px] left-[300px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="6">
+                            7
+                        </button>
+                        <!-- 8. Ференц Ліст -->
+                        <button onclick="selectSculpture(7)" class="sculpture-node pulse-node absolute top-[95px] left-[390px] w-9 h-9 bg-pink-500 hover:bg-pink-400 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-lg shadow-pink-500/50 transition-all hover:scale-110 focus:ring-4 focus:ring-pink-300 z-20" data-id="7">
+                            8
+                        </button>
+                    </div>
+
+                    <!-- Mini Navigation -->
+                    <div class="flex gap-2 justify-center mt-4">
+                        <button onclick="prevSculpture()" class="p-2.5 bg-white/5 hover:bg-white/10 rounded-lg text-white text-xs md:text-sm transition-all"><i class="fa-solid fa-chevron-left"></i> Попередня</button>
+                        <button onclick="nextSculpture()" class="p-2.5 bg-white/5 hover:bg-white/10 rounded-lg text-white text-xs md:text-sm transition-all">Наступна <i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+
+                <!-- Info Details Area (Column 8-12) -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-pink-900/30 via-transparent to-transparent border border-white/10 rounded-3xl p-8 flex flex-col justify-between transition-all duration-500" id="sculpture-card">
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs bg-pink-500/20 text-pink-400 font-bold px-3 py-1 rounded-full uppercase" id="sculpt-type">Скульптура свободи</span>
+                            <span class="text-sm text-gray-400 flex items-center gap-1"><i class="fa-solid fa-map-pin text-pink-500"></i> <span id="sculpt-location">Пішохідний міст</span></span>
+                        </div>
+
+                        <!-- Visual representation of the sculpture -->
+                        <div class="w-full h-44 rounded-2xl bg-black/40 flex items-center justify-center relative overflow-hidden border border-white/5">
+                            <div class="text-7xl" id="sculpt-emoji">🗽</div>
+                            <!-- Background glow -->
+                            <div class="absolute w-24 h-24 bg-pink-500/20 rounded-full blur-xl"></div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <h3 class="text-2xl font-bold font-display text-white" id="sculpt-title">«Свободка»</h3>
+                            <p class="text-sm text-gray-300 leading-relaxed" id="sculpt-desc">
+                                Найменша у світі діюча копія Статуї Свободи. Вона не просто прикрашає перила мосту, а й часто одягається місцевими активістами в різні народні та тематичні костюми до свят.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-6 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                        <span>💡 Автор: Михайло Колодко та ін.</span>
+                        <span class="text-pink-400 font-semibold cursor-pointer hover:underline" onclick="showTipModal()">Де шукати?</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Beautiful Landmarks Grid with dynamic filter -->
+    <section id="attractions" class="py-24 relative z-20">
+        <div class="container mx-auto px-4 max-w-6xl">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-16">
+                <div>
+                    <span class="text-pink-500 uppercase tracking-widest font-bold text-sm">Головні Локації</span>
+                    <h2 class="text-3xl md:text-5xl font-black font-display mt-2">Візитівки міста</h2>
+                </div>
+                <!-- Interactive Filter Tabs -->
+                <div class="flex flex-wrap gap-2 p-1.5 bg-black/30 rounded-xl border border-white/5">
+                    <button onclick="filterAttractions('all')" class="attr-tab px-4 py-2 text-xs font-bold uppercase rounded-lg bg-pink-500 text-white transition-all">Усі</button>
+                    <button onclick="filterAttractions('history')" class="attr-tab px-4 py-2 text-xs font-bold uppercase rounded-lg hover:bg-white/5 text-gray-300 transition-all">Історія</button>
+                    <button onclick="filterAttractions('nature')" class="attr-tab px-4 py-2 text-xs font-bold uppercase rounded-lg hover:bg-white/5 text-gray-300 transition-all">Природа</button>
+                    <button onclick="filterAttractions('culture')" class="attr-tab px-4 py-2 text-xs font-bold uppercase rounded-lg hover:bg-white/5 text-gray-300 transition-all">Кав'ярні</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="attractions-grid">
+                <!-- Card 1: Uzhhorod Castle -->
+                <div class="attraction-card glass-panel rounded-3xl overflow-hidden group hover:border-pink-500/30 hover:-translate-y-2 transition-all duration-300" data-category="history">
+                    <div class="h-56 bg-gradient-to-tr from-pink-900/40 to-[#120e0d] flex items-center justify-center relative overflow-hidden">
+                        <span class="text-7xl group-hover:scale-110 transition-transform">🏰</span>
+                        <div class="absolute inset-0 bg-black/10"></div>
+                        <div class="absolute bottom-3 left-3 bg-pink-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md">Історія</div>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <h3 class="text-xl font-bold font-display text-white">Ужгородський Замок</h3>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            Тисячолітня фортеця, величний свідок зародження міста на горі вулканічного походження. Зараз тут чудовий краєзнавчий музей.
+                        </p>
+                        <div class="pt-4 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                            <span>📍 вул. Капітульна, 33</span>
+                            <span class="text-pink-400 font-semibold"><i class="fa-solid fa-compass"></i> На карті</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Linden Alley -->
+                <div class="attraction-card glass-panel rounded-3xl overflow-hidden group hover:border-pink-500/30 hover:-translate-y-2 transition-all duration-300" data-category="nature">
+                    <div class="h-56 bg-gradient-to-tr from-green-900/40 to-[#120e0d] flex items-center justify-center relative overflow-hidden">
+                        <span class="text-7xl group-hover:scale-110 transition-transform">🌳</span>
+                        <div class="absolute inset-0 bg-black/10"></div>
+                        <div class="absolute bottom-3 left-3 bg-green-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md">Природа</div>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <h3 class="text-xl font-bold font-display text-white">Липова Алея</h3>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            Найдовша липова алея Європи. Наприкінці червня вся набережна наповнюється солодким, п'янким ароматом липового цвіту.
+                        </p>
+                        <div class="pt-4 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                            <span>📍 Набережна Незалежності</span>
+                            <span class="text-pink-400 font-semibold"><i class="fa-solid fa-compass"></i> На карті</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Philharmonia -->
+                <div class="attraction-card glass-panel rounded-3xl overflow-hidden group hover:border-pink-500/30 hover:-translate-y-2 transition-all duration-300" data-category="history">
+                    <div class="h-56 bg-gradient-to-tr from-amber-900/40 to-[#120e0d] flex items-center justify-center relative overflow-hidden">
+                        <span class="text-7xl group-hover:scale-110 transition-transform">🎻</span>
+                        <div class="absolute inset-0 bg-black/10"></div>
+                        <div class="absolute bottom-3 left-3 bg-amber-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md">Історія</div>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <h3 class="text-xl font-bold font-display text-white">Колишня Синагога</h3>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            Будівля обласної філармонії — шедевр неомавританського стилю, побудована з червоної цегли та прикрашена унікальним дахом.
+                        </p>
+                        <div class="pt-4 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                            <span>📍 пл. Театральна, 10</span>
+                            <span class="text-pink-400 font-semibold"><i class="fa-solid fa-compass"></i> На карті</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Museum of Architecture -->
+                <div class="attraction-card glass-panel rounded-3xl overflow-hidden group hover:border-pink-500/30 hover:-translate-y-2 transition-all duration-300" data-category="history">
+                    <div class="h-56 bg-gradient-to-tr from-pink-900/40 to-[#120e0d] flex items-center justify-center relative overflow-hidden">
+                        <span class="text-7xl group-hover:scale-110 transition-transform">🛖</span>
+                        <div class="absolute inset-0 bg-black/10"></div>
+                        <div class="absolute bottom-3 left-3 bg-pink-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md">Історія</div>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <h3 class="text-xl font-bold font-display text-white">Закарпатський скансен</h3>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            Музей народної архітектури та побуту під відкритим небом, де зібрані автентичні карпатські хатини та дерев'яна церква XVIII ст.
+                        </p>
+                        <div class="pt-4 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                            <span>📍 вул. Капітульна, 33а</span>
+                            <span class="text-pink-400 font-semibold"><i class="fa-solid fa-compass"></i> На карті</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 5: Gidro Park & Sakuras -->
+                <div class="attraction-card glass-panel rounded-3xl overflow-hidden group hover:border-pink-500/30 hover:-translate-y-2 transition-all duration-300" data-category="nature">
+                    <div class="h-56 bg-gradient-to-tr from-pink-900/40 to-[#120e0d] flex items-center justify-center relative overflow-hidden">
+                        <span class="text-7xl group-hover:scale-110 transition-transform">🌸</span>
+                        <div class="absolute inset-0 bg-black/10"></div>
+                        <div class="absolute bottom-3 left-3 bg-pink-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md">Природа</div>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <h3 class="text-xl font-bold font-display text-white">Квартал сакур</h3>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            Район «Галагов» — затишні вимощені бруківкою вулички з унікальною забудовою у стилі чехословацького конструктивізму 1920-х років.
+                        </p>
+                        <div class="pt-4 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                            <span>📍 р-н Галагов, вул. Довженка</span>
+                            <span class="text-pink-400 font-semibold"><i class="fa-solid fa-compass"></i> На карті</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 6: Cozy cafes -->
+                <div class="attraction-card glass-panel rounded-3xl overflow-hidden group hover:border-pink-500/30 hover:-translate-y-2 transition-all duration-300" data-category="culture">
+                    <div class="h-56 bg-gradient-to-tr from-amber-900/40 to-[#120e0d] flex items-center justify-center relative overflow-hidden">
+                        <span class="text-7xl group-hover:scale-110 transition-transform">☕</span>
+                        <div class="absolute inset-0 bg-black/10"></div>
+                        <div class="absolute bottom-3 left-3 bg-amber-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md">Кав'ярні</div>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <h3 class="text-xl font-bold font-display text-white">Ужгородська кавова карта</h3>
+                        <p class="text-sm text-gray-300 leading-relaxed">
+                            У місті кава скрізь. Завітайте у затишні підвальчики Старого міста на чашечку еспресо, яке тут називають просто «на закарпатську каву».
+                        </p>
+                        <div class="pt-4 border-t border-white/5 flex justify-between items-center text-xs text-gray-400">
+                            <span>📍 Вулиці Корзо та Волошина</span>
+                            <span class="text-pink-400 font-semibold"><i class="fa-solid fa-compass"></i> На карті</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Atmosphere soundscapes generator section -->
+    <section id="atmosphere" class="py-24 bg-[#181312] relative overflow-hidden">
+        <!-- background blur effect -->
+        <div class="absolute -left-32 top-12 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute -right-32 bottom-12 w-96 h-96 bg-rose-500/10 rounded-full blur-3xl"></div>
+
+        <div class="container mx-auto px-4 max-w-4xl relative z-10">
+            <div class="glass-panel rounded-3xl p-8 md:p-12 border border-white/10 text-center">
+                <span class="text-pink-500 uppercase tracking-widest font-bold text-sm">Звуки Карпат</span>
+                <h2 class="text-3xl md:text-5xl font-black font-display mt-2 mb-6">Створіть свій ембієнт Ужгорода</h2>
+                <p class="text-gray-300 max-w-xl mx-auto text-sm md:text-base mb-10">
+                    Використовуйте повзунки нижче, щоб змішувати звуки міста за допомогою нашого синтезатора на базі Tone.js. Запустіть відтворення у верхній панелі, а тут налаштуйте свій унікальний фонограунд.
+                </p>
+
+                <!-- Sound Controls Mixer -->
+                <div class="space-y-8 max-w-lg mx-auto">
+                    <!-- Control 1: River Flow -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-water text-blue-400"></i> Шум річки Уж</span>
+                            <span class="text-gray-400" id="river-val">40%</span>
+                        </div>
+                        <input type="range" id="vol-river" min="0" max="100" value="40" class="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-pink-500">
+                    </div>
+
+                    <!-- Control 2: Wind Chimes -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-wind text-gray-300"></i> Шелест сакур і вітер</span>
+                            <span class="text-gray-400" id="wind-val">60%</span>
+                        </div>
+                        <input type="range" id="vol-wind" min="0" max="100" value="60" class="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-pink-500">
+                    </div>
+
+                    <!-- Control 3: Cozy cafe synth chords -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-mug-hot text-amber-500"></i> Мелодія кав'ярень</span>
+                            <span class="text-gray-400" id="synth-val">50%</span>
+                        </div>
+                        <input type="range" id="vol-synth" min="0" max="100" value="50" class="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-pink-500">
+                    </div>
+                </div>
+
+                <div class="mt-12 text-xs text-gray-500">
+                    *Працює на чистому синтезі Web Audio API, не завантажуючи гігабайти файлів. Відчуйте екологічний та сучасний звук!
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Quiz Game -->
+    <section id="quiz" class="py-24 relative z-20">
+        <div class="container mx-auto px-4 max-w-3xl">
+            <div class="glass-panel rounded-3xl p-8 md:p-12 border border-white/10">
+                <div class="text-center mb-10">
+                    <span class="text-pink-500 uppercase tracking-widest font-bold text-sm">Квіз-Вікторина</span>
+                    <h2 class="text-3xl md:text-5xl font-black font-display mt-2 mb-4">Як добре ви знаєте Ужгород?</h2>
+                    <p class="text-gray-300 text-sm">Дайте відповіді на питання, щоб завоювати звання Почесного Ужгородця!</p>
+                </div>
+
+                <!-- Quiz Progress Bar -->
+                <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden mb-8">
+                    <div id="quiz-progress" class="bg-pink-500 h-full w-0 transition-all duration-300"></div>
+                </div>
+
+                <!-- Quiz Card Container -->
+                <div id="quiz-card-body" class="space-y-6">
+                    <!-- Will be populated dynamically via JavaScript -->
+                    <div class="text-center py-8">
+                        <i class="fa-solid fa-gamepad text-5xl text-pink-500 animate-bounce mb-4"></i>
+                        <p class="text-lg font-bold">Готові розпочати гру?</p>
+                        <button onclick="startQuiz()" class="mt-4 px-8 py-3 bg-pink-500 text-white rounded-xl font-bold uppercase tracking-wider hover:bg-pink-600 transition-all">Почати гру</button>
+                    </div>
+                </div>
+
+                <!-- Result area (hidden by default) -->
+                <div id="quiz-result" class="hidden text-center py-6 space-y-6">
+                    <div class="text-7xl" id="result-emoji">🏆</div>
+                    <h3 class="text-3xl font-black font-display text-pink-400" id="result-title">Ви Справжній Ужка!</h3>
+                    <p class="text-gray-300 max-w-md mx-auto" id="result-text">
+                        Ви дали правильні відповіді на всі запитання. Ви точно любите це дивовижне місто на річці Уж!
+                    </p>
+                    <div class="bg-black/30 p-4 rounded-xl max-w-xs mx-auto">
+                        <span class="block text-xs uppercase tracking-wider text-gray-500">Ваш результат:</span>
+                        <span class="text-2xl font-black" id="result-score">5 з 5</span>
+                    </div>
+                    <button onclick="resetQuiz()" class="px-6 py-2 border border-white/10 hover:bg-white/5 rounded-xl font-bold text-sm transition-all">Спробувати ще раз</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer Section -->
+    <footer class="bg-black py-16 text-gray-500 text-center border-t border-white/5">
+        <div class="container mx-auto px-4 max-w-4xl space-y-8">
+            <div class="flex justify-center gap-6 text-xl">
+                <a href="#" class="hover:text-pink-500 transition-colors"><i class="fa-brands fa-facebook"></i></a>
+                <a href="#" class="hover:text-pink-500 transition-colors"><i class="fa-brands fa-instagram"></i></a>
+                <a href="https://www.tiktok.com/@oficialoleoleole" target="_blank" rel="noopener noreferrer" class="hover:text-pink-500 transition-colors"><i class="fa-brands fa-tiktok"></i></a>
+                <a href="#" class="hover:text-pink-500 transition-colors"><i class="fa-brands fa-youtube"></i></a>
+            </div>
+            
+            <p class="text-sm max-w-lg mx-auto">
+                З любов'ю та натхненням до Закарпаття. Цей сайт є віртуальним освідченням у коханні найзатишнішому місту України — Ужгороду.
+            </p>
+
+            <div class="text-xs text-gray-600">
+                &copy; 2026 Ужгородський Гід. Всі права захищено.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Popups / Modals (No alert() used!) -->
+    <div id="tip-modal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300 pointer-events-none">
+        <div class="glass-panel-dark max-w-sm w-full p-6 rounded-3xl border border-white/15 space-y-4">
+            <div class="flex justify-between items-start">
+                <h4 class="text-xl font-bold font-display text-pink-400">Підказка від гіда 🌸</h4>
+                <button onclick="hideTipModal()" class="text-gray-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-sm text-gray-300 leading-relaxed" id="tip-modal-text">
+                Більшість міні-скульптур зазвичай розташовані на перилах вздовж Київської та Православної набережної річки Уж, просто біля Пішохідного мосту. Подивіться під ноги!
+            </p>
+            <button onclick="hideTipModal()" class="w-full py-2 bg-pink-500 hover:bg-pink-600 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all">Зрозуміло!</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. SAKURA PETALS CANVAS ANIMATION ---
+        const canvas = document.getElementById('sakura-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = canvas.parentElement.clientWidth;
+        let height = canvas.height = canvas.parentElement.clientHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = canvas.parentElement.clientWidth;
+            height = canvas.height = canvas.parentElement.clientHeight;
+        });
+
+        class Petal {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height - height;
+                this.size = Math.random() * 8 + 4;
+                this.speed = Math.random() * 1.5 + 0.5;
+                this.wind = Math.random() * 1 + 0.2;
+                this.angle = Math.random() * Math.PI * 2;
+                this.rotationSpeed = Math.random() * 0.02 - 0.01;
+                this.opacity = Math.random() * 0.5 + 0.4;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(-this.size, -this.size, 0, -this.size * 2);
+                ctx.quadraticCurveTo(this.size, -this.size, 0, 0);
+                ctx.fillStyle = `rgba(244, 143, 177, ${this.opacity})`;
+                ctx.fill();
+                ctx.restore();
+            }
+
+            update() {
+                this.y += this.speed;
+                this.x += this.wind;
+                this.angle += this.rotationSpeed;
+
+                if (this.y > height || this.x > width) {
+                    this.y = -20;
+                    this.x = Math.random() * width;
+                    this.size = Math.random() * 8 + 4;
+                    this.speed = Math.random() * 1.5 + 0.5;
+                }
+            }
+        }
+
+        const petals = [];
+        const maxPetals = 45;
+
+        for (let i = 0; i < maxPetals; i++) {
+            petals.push(new Petal());
+        }
+
+        function animateSakura() {
+            ctx.clearRect(0, 0, width, height);
+            petals.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateSakura);
+        }
+
+        window.onload = function() {
+            animateSakura();
+        };
+
+
+        // --- 2. GENERATIVE SOUNDSCAPE & AUDIO CUES (TONE.JS) ---
+        let soundStarted = false;
+        let riverLFO, noiseGenerator;
+        let synth;
+
+        const btnSound = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('sound-icon');
+        const soundText = document.getElementById('sound-text');
+
+        const volRiver = document.getElementById('vol-river');
+        const volWind = document.getElementById('vol-wind');
+        const volSynth = document.getElementById('vol-synth');
+
+        volRiver.addEventListener('input', (e) => {
+            document.getElementById('river-val').textContent = e.target.value + '%';
+            if(soundStarted && noiseGenerator) {
+                noiseGenerator.volume.rampTo(Tone.gainToDb(e.target.value / 100 * 0.5), 0.1);
+            }
+        });
+        volWind.addEventListener('input', (e) => {
+            document.getElementById('wind-val').textContent = e.target.value + '%';
+            if(soundStarted && riverLFO) {
+                riverLFO.frequency.rampTo(e.target.value / 100 * 2, 0.1);
+            }
+        });
+        volSynth.addEventListener('input', (e) => {
+            document.getElementById('synth-val').textContent = e.target.value + '%';
+            if(soundStarted && synth) {
+                synth.volume.rampTo(Tone.gainToDb(e.target.value / 100 * 0.3), 0.1);
+            }
+        });
+
+        async function initAudio() {
+            await Tone.start();
+            soundStarted = true;
+
+            noiseGenerator = new Tone.Noise("pink").start();
+            const autoFilter = new Tone.AutoFilter({
+                frequency: "4n",
+                baseFrequency: 200,
+                octaves: 2.5
+            }).connect(Tone.Destination).start();
+            
+            noiseGenerator.connect(autoFilter);
+            noiseGenerator.volume.value = Tone.gainToDb(volRiver.value / 100 * 0.5);
+
+            riverLFO = new Tone.LFO(volWind.value / 100 * 1.5, 300, 1200).start();
+            const windFilter = new Tone.Filter(200, "bandpass").connect(Tone.Destination);
+            riverLFO.connect(windFilter.frequency);
+            const windNoise = new Tone.Noise("pink").connect(windFilter).start();
+            windNoise.volume.value = -20;
+
+            synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "triangle" },
+                envelope: { attack: 0.1, decay: 1, sustain: 0.5, release: 2 }
+            }).connect(Tone.Destination);
+            synth.volume.value = Tone.gainToDb(volSynth.value / 100 * 0.3);
+
+            const chords = [
+                ["C4", "E4", "G4", "B4"],
+                ["F4", "A4", "C5", "E5"],
+                ["A3", "C4", "E4", "G4"],
+                ["G3", "B3", "D4", "F#4"]
+            ];
+            let index = 0;
+
+            Tone.Transport.scheduleRepeat((time) => {
+                const chord = chords[index % chords.length];
+                synth.triggerAttackRelease(chord, "2n", time);
+                index++;
+            }, "4n");
+
+            Tone.Transport.start();
+
+            soundIcon.className = "fa-solid fa-pause";
+            soundText.textContent = "Звук Увімкнено";
+            btnSound.classList.replace("from-pink-500", "from-green-500");
+            btnSound.classList.replace("to-rose-600", "to-emerald-600");
+        }
+
+        btnSound.addEventListener('click', async () => {
+            if (!soundStarted) {
+                await initAudio();
+            } else {
+                if(Tone.Transport.state === "started") {
+                    Tone.Transport.pause();
+                    noiseGenerator.stop();
+                    soundIcon.className = "fa-solid fa-play";
+                    soundText.textContent = "Звук зупинено";
+                    btnSound.classList.replace("from-green-500", "from-pink-500");
+                    btnSound.classList.replace("to-emerald-600", "to-rose-600");
+                } else {
+                    Tone.Transport.start();
+                    noiseGenerator.start();
+                    soundIcon.className = "fa-solid fa-pause";
+                    soundText.textContent = "Звук Увімкнено";
+                    btnSound.classList.replace("from-pink-500", "from-green-500");
+                    btnSound.classList.replace("to-rose-600", "to-emerald-600");
+                }
+            }
+        });
+
+        // Trigger unique synthetic audio tones for historical chapters
+        async function triggerAtmosphericSoundEffect(frequencyMultiplier, oscillatorType) {
+            try {
+                // Автоматично запускаємо аудіосистему, якщо користувач хоче послухати історію
+                if (!soundStarted) {
+                    await initAudio();
+                } else if (Tone.context.state !== "running") {
+                    await Tone.context.resume();
+                }
+
+                let pitch = 220 * frequencyMultiplier;
+                let decayTime = 1.0;
+                let vol = -6; // Трохи збільшуємо гучність для чіткого відлуння
+
+                // Створюємо потужний моно-синтезатор із низькочастотним фільтром для імітації гуркоту
+                const fxSynth = new Tone.MonoSynth({
+                    oscillator: { type: oscillatorType },
+                    filter: { Q: 1.5, type: "lowpass", frequency: 280 },
+                    envelope: { attack: 0.1, decay: decayTime, sustain: 0.15, release: 1.5 },
+                    filterEnvelope: { attack: 0.08, decay: decayTime, sustain: 0.1, baseFrequency: 70, octaves: 3 }
+                }).toDestination();
+
+                fxSynth.volume.value = vol;
+                fxSynth.triggerAttackRelease(pitch, "2n");
+            } catch (e) {
+                console.error("Аудіопомилка під час відтворення ефекту:", e);
+            }
+        }
+
+
+        // --- 3. IMMERSIVE CREATION & LEGEND STORY DATA ---
+        const storyChapters = [
+            {
+                badge: "Частина 1: Природний Щит",
+                date: "Пліоценовий період (6 млн років тому)",
+                title: "Вогняне народження Замкової гори",
+                bgChar: "🌋",
+                text: "Мало хто знає, але унікальне геологічне розташування Ужгорода зумовлене прадавньою вулканічною активністю Карпатської системи. Замкова гора, на якій величаво стоїть фортеця, — це не просто пагорб, а згаслий мільйони років тому вулкан! Лавові потоки створили досконалий стрімчак із крутими схилами. Природа власноруч викувала ідеальне місце для неприступної військової твердині, яка згодом об'єднала довкола себе ремісників та землеробів, заклавши основу майбутнього міста.",
+                pillar1Title: "Природний ландшафт",
+                pillar1Desc: "Вулканічний туф та базальт стали головними матеріалами для будівництва перших стін ужгородського замку.",
+                pillar2Title: "Магічний ефект",
+                pillar2Desc: "Ужгородська улоговина захищена від північних вітрів Карпатським хребтом, що робить клімат неймовірно теплим.",
+                soundMult: 0.35, // Глибокий, низькочастотний гуркіт
+                soundOsc: "sawtooth" // Пилоподібний тип хвилі створює багаті гармоніки, чудові для симуляції гулу лави
+            },
+            {
+                badge: "Частина 2: Слов'янське коріння",
+                date: "Кінець IX століття (близько 872 р.)",
+                title: "Легендарний князь Лаборець",
+                bgChar: "🛡️",
+                text: "У IX столітті територію сучасного Закарпаття населяло міцне слов'янське плем'я білих хорватів. На Замковій горі вони побудували дерев'яне, добре укріплене городище (древній Ужгород). Очолював його мудрий та волелюбний князь Лаборець. Він підпорядковувався Великій Моравії і прагнув миру для своїх людей. Саме за Лаборця фортеця стала політичним центром краю та серцем зародження державницької традиції під Карпатами.",
+                pillar1Title: "Перша фортеця",
+                pillar1Desc: "Тодішній замок був оточений потужним дерев'яним частоколом та глибоким ровом із водою.",
+                pillar2Title: "Мужній князь",
+                pillar2Desc: "Постать Лаборця стала символом закарпатської ідентичності та боротьби за незалежність рідного краю.",
+                soundMult: 1.5,
+                soundOsc: "triangle"
+            },
+            {
+                badge: "Частина 3: Таємниця імені",
+                date: "Етимологічні дослідження",
+                title: "Чому Ужгород та Унгвар?",
+                bgChar: "🐍",
+                text: "Походження назви міста досі овіяне легендами. Найпопулярніша народна версія каже, що у плавнях річки жило безліч водяних зміїв — ужів, звідки й пішов гідронім Уж, а згодом Уж-город. Проте мовознавці схиляються до того, що корінь «Уж» походить від старослов'янського 'узький' (вузька річкова долина). Що стосується угорської назви 'Унгвар' — 'Унг' (угорська вимова річки Уж) походить від тюркського 'Онг' або праслов'янського 'Угол', а 'Вар' означає фортецю.",
+                pillar1Title: "Легенда про змія",
+                pillar1Desc: "Стародавні закарпатці шанували вужа як домашнього охоронця та символ мудрості.",
+                pillar2Title: "Унгварський корінь",
+                pillar2Desc: "Назва 'Унгвар' понад 900 років була офіційною у міжнародних картах та європейських хроніках.",
+                soundMult: 2,
+                soundOsc: "sawtooth"
+            },
+            {
+                badge: "Частина 4: Вогонь та мечі",
+                date: "896 рік нашої ери",
+                title: "Нашестя мадярів та падіння городища",
+                bgChar: "🏇",
+                text: "У 896 році через Верецький перевал у Карпатську улоговину рушили кочові угорські (мадярські) племена на чолі з вождем Альмошем. Ужгородська фортеця стала на їхньому шляху першою великою перешкодою. Воїни князя Лаборця чинили героїчний опір, але сили кочівників переважали. Дерев'яний замок спалили. Князь Лаборець намагався відступити до Земплінського замку, але був схоплений біля річки Свіржава і повішений. З поваги до князя річку назвали його ім'ям — Лаборець.",
+                pillar1Title: "Кінець епохи",
+                pillar1Desc: "Руйнування дерев'яного граду дало поштовх до будівництва нової, набагато міцнішої кам'яної фортеці.",
+                pillar2Title: "Заснування династії",
+                pillar2Desc: "Угорські правителі звели замок наново, зробивши його ключовим опорним пунктом на кордоні.",
+                soundMult: 0.8,
+                soundOsc: "square"
+            }
+        ];
+
+        let activeChapterIdx = 0;
+
+        function selectStoryChapter(index) {
+            activeChapterIdx = index;
+            const chapter = storyChapters[index];
+            const card = document.getElementById('story-viewer-card');
+            
+            // Highlight selected button
+            document.querySelectorAll('.chapter-btn').forEach((btn, idx) => {
+                if (idx === index) {
+                    btn.className = "chapter-btn w-full text-left p-6 rounded-2xl border bg-amber-500/10 border-amber-500/40 text-white hover:border-amber-400 transition-all duration-300 flex gap-4 items-center shadow-lg shadow-amber-500/5";
+                    // Colorize the inner icon container based on index
+                    const iconBox = btn.querySelector('div');
+                    iconBox.className = "w-12 h-12 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-xl font-bold shrink-0";
+                } else {
+                    btn.className = "chapter-btn w-full text-left p-6 rounded-2xl border bg-white/5 border-white/5 text-gray-300 hover:bg-white/10 hover:border-white/10 transition-all duration-300 flex gap-4 items-center";
+                    const iconBox = btn.querySelector('div');
+                    iconBox.className = "w-12 h-12 rounded-xl bg-white/5 text-gray-400 flex items-center justify-center text-xl font-bold shrink-0";
+                }
+            });
+
+            // Trigger visual transitions inside content viewer
+            card.style.opacity = '0.3';
+            card.style.transform = 'translateY(10px)';
+
+            setTimeout(() => {
+                document.getElementById('story-badge').innerText = chapter.badge;
+                document.getElementById('story-title').innerText = chapter.title;
+                document.getElementById('story-text').innerText = chapter.text;
+                document.getElementById('story-viewer-bg-char').innerText = chapter.bgChar;
+                
+                // Update detail boxes
+                const gridDiv = card.querySelector('.grid');
+                gridDiv.innerHTML = `
+                    <div class="p-4 bg-amber-950/20 border border-amber-500/20 rounded-xl">
+                        <h5 class="font-bold text-amber-400 text-xs uppercase mb-1">${chapter.pillar1Title}</h5>
+                        <p class="text-xs text-gray-400">${chapter.pillar1Desc}</p>
+                    </div>
+                    <div class="p-4 bg-pink-950/20 border border-pink-500/20 rounded-xl">
+                        <h5 class="font-bold text-pink-400 text-xs uppercase mb-1">${chapter.pillar2Title}</h5>
+                        <p class="text-xs text-gray-400">${chapter.pillar2Desc}</p>
+                    </div>
+                `;
+
+                // Play custom synthesized audio sound representation
+                playChapterSound();
+
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 250);
+        }
+
+        function playChapterSound() {
+            const ch = storyChapters[activeChapterIdx];
+            triggerAtmosphericSoundEffect(ch.soundMult, ch.soundOsc);
+        }
+
+
+        // --- 4. INTERACTIVE MINI-SCULPTURES DATA & NAVIGATION (8 SCULPTURES) ---
+        const sculpturesData = [
+            {
+                title: "«Свободка»",
+                emoji: "🗽",
+                type: "Скульптурка свободи",
+                location: "Пішохідний міст",
+                desc: "Найменша діюча копія Статуї Свободи. Вона не просто прикрашає річковий міст, але й нерідко «вбирається» місцевими активістами у вишиванки та святковий закарпатський стрій під час різних подій.",
+                coords: "Центр залізобетонного парапету"
+            },
+            {
+                title: "«Миколайчик»",
+                emoji: "🎅",
+                type: "Помічник Святого Миколая",
+                location: "Київська набережна",
+                desc: "Він з'явився першим у 2010 році. Започаткував традицію «помічників Миколая» та щорічний передноворічний забіг в Ужгороді. Подейкують, якщо потерти його мішечок — здійсниться бажання!",
+                coords: "Перила біля Сліпого мосту"
+            },
+            {
+                title: "«Кротон»",
+                emoji: "🏋️‍♂️",
+                type: "Карпатський силач",
+                location: "Православна набережна",
+                desc: "Присвячена найсильнішій людині світу XX століття — закарпатцю Івану Фірцаку (відомому як Кротон). Він здивував світ своїми неймовірними трюками. Скульптурка тримає закручений металевий цвях.",
+                coords: "Неподалік генерального консульства Угорщини"
+            },
+            {
+                title: "«Джон Леннон»",
+                emoji: "🕶️",
+                type: "Легенда рок-н-ролу",
+                location: "Вулиця Леннона",
+                desc: "Скульптурка великого музиканта гурту The Beatles з'явилася на стилізованій вулиці Леннона в Ужгороді. Це символ волелюбності та зв'язку поколінь, а задня частина міні-окулярів виконана у формі гітари.",
+                coords: "На затишному парканчику між школою та сквером"
+            },
+            {
+                title: "«Бравий солдат Швейк»",
+                emoji: "💂‍♂️",
+                type: "Символ сатири та подорожей",
+                location: "Київська набережна",
+                desc: "Браве вояка Швейк сидить на перилах річки та тримає у руці свій улюблений кнедлик. Цікаво, що на перилах біля нього збереглися справжні дірочки від куль часів Першої світової війни.",
+                coords: "Набережна Незалежності, ближче до мосту"
+            },
+            {
+                title: "«Енді Воргол»",
+                emoji: "🥫",
+                type: "Легенда Поп-арту",
+                location: "Київська набережна",
+                desc: "Всесвітньо відомий художник та засновник поп-арту сидить на металевій рамі-картині. Батьки Воргола були етнічними русинами-емігрантами з сусіднього Закарпаттю регіону, тому його вважають тут своїм.",
+                coords: "На металевих перилах набережної"
+            },
+            {
+                title: "«Кубик Рубіка»",
+                emoji: "🟥",
+                type: "Угорська винахідливість",
+                location: "Набережна Незалежності",
+                desc: "Це повністю рухомий металевий кубик, який можна покрутити! Встановлений на знак солідарності та дружби з угорським народом та видатним архітектором і винахідником Ерне Рубіком.",
+                coords: "На набережній навпроти обласної бібліотеки"
+            },
+            {
+                title: "«Ференц Ліст»",
+                emoji: "🎹",
+                type: "Музичний геній",
+                location: "Площа Театральна",
+                desc: "Маленький бронзовий композитор сидить біля ужгородської філармонії та перебирає пальцями невидимі клавіші. Узимку місцеві турботливі жителі часто в'яжуть йому крихітний шарф, щоб він не змерз.",
+                coords: "На паркані біля річки, прямо навпроти філармонії"
+            }
+        ];
+
+        let currentSculptureIndex = 0;
+
+        function updateSculptureUI() {
+            const sc = sculpturesData[currentSculptureIndex];
+            
+            const card = document.getElementById('sculpture-card');
+            card.style.opacity = '0.3';
+            
+            setTimeout(() => {
+                document.getElementById('sculpt-title').innerText = sc.title;
+                document.getElementById('sculpt-emoji').innerText = sc.emoji;
+                document.getElementById('sculpt-type').innerText = sc.type;
+                document.getElementById('sculpt-location').innerText = sc.location;
+                document.getElementById('sculpt-desc').innerText = sc.desc;
+                
+                document.querySelectorAll('.sculpture-node').forEach(node => {
+                    const id = parseInt(node.getAttribute('data-id'));
+                    if (id === currentSculptureIndex) {
+                        node.classList.add('ring-4', 'ring-pink-300', 'bg-pink-400');
+                    } else {
+                        node.classList.remove('ring-4', 'ring-pink-300', 'bg-pink-400');
+                    }
+                });
+
+                card.style.opacity = '1';
+            }, 200);
+        }
+
+        function selectSculpture(index) {
+            currentSculptureIndex = index;
+            updateSculptureUI();
+        }
+
+        function nextSculpture() {
+            currentSculptureIndex = (currentSculptureIndex + 1) % sculpturesData.length;
+            updateSculptureUI();
+        }
+
+        function prevSculpture() {
+            currentSculptureIndex = (currentSculptureIndex - 1 + sculpturesData.length) % sculpturesData.length;
+            updateSculptureUI();
+        }
+
+
+        // --- 5. ATTRACTIONS FILTER SYSTEM ---
+        function filterAttractions(category) {
+            const cards = document.querySelectorAll('.attraction-card');
+            const tabs = document.querySelectorAll('.attr-tab');
+
+            tabs.forEach(tab => {
+                tab.classList.remove('bg-pink-500', 'text-white');
+                tab.classList.add('text-gray-300', 'hover:bg-white/5');
+            });
+            event.target.classList.add('bg-pink-500', 'text-white');
+            event.target.classList.remove('text-gray-300', 'hover:bg-white/5');
+
+            cards.forEach(card => {
+                const cardCat = card.getAttribute('data-category');
+                if (category === 'all' || cardCat === category) {
+                    card.style.display = 'block';
+                    setTimeout(() => card.style.opacity = '1', 10);
+                } else {
+                    card.style.opacity = '0';
+                    setTimeout(() => card.style.display = 'none', 300);
+                }
+            });
+        }
+
+
+        // --- 6. INTERACTIVE QUIZ LOGIC WITH NEW CREATION SYSTEM QUESTION ---
+        const quizQuestions = [
+            {
+                question: "Хто був легендарним князем, який правив першим слов'янським городищем на Замковій горі у IX столітті?",
+                options: ["Князь Олег", "Князь Лаборець", "Вождь Альмош", "Князь Корятович"],
+                correct: 1,
+                hint: "Він героїчно захищав місто від мадярських племен."
+            },
+            {
+                question: "Яка геологічна особливість Замкової гори в Ужгороді?",
+                options: ["Вона є насипним пагорбом", "Це згаслий прадавній вулкан", "Це уламок льодовика", "Вона повністю складається з вапняку"],
+                correct: 1,
+                hint: "Природа створила цей крутий стрімчак з розплавленої лави."
+            },
+            {
+                question: "Яка річка розділяє Ужгород на Старе та Нове місто?",
+                options: ["Дністер", "Тиса", "Уж", "Латориця"],
+                correct: 2,
+                hint: "Назва міста безпосередньо походить від неї!"
+            },
+            {
+                question: "Яка визначна весняна окраса щорічно приваблює тисячі туристів до міста?",
+                options: ["Тюльпанові поля", "Цвітіння сакур", "Долина нарцисів", "Бузковий гай"],
+                correct: 1,
+                hint: "Ці ніжні рожеві пелюстки падають у нас на екрані."
+            },
+            {
+                question: "Який європейський рекорд тримає Ужгородська липова алея?",
+                options: ["Найвища алея у світі", "Найдовша липова алея в Європі (2.2 км)", "Найстаріші дерева континенту", "Найбільша кількість видів бджіл"],
+                correct: 1,
+                hint: "Вона простягається вздовж правої та лівої набережної річки."
+            }
+        ];
+
+        let quizCurrentIdx = 0;
+        let quizScore = 0;
+
+        function startQuiz() {
+            quizCurrentIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-card-body').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const q = quizQuestions[quizCurrentIdx];
+            const progressPct = ((quizCurrentIdx) / quizQuestions.length) * 100;
+            document.getElementById('quiz-progress').style.width = `${progressPct}%`;
+
+            let optionsHtml = '';
+            q.options.forEach((opt, idx) => {
+                optionsHtml += `
+                    <button onclick="checkAnswer(${idx})" class="w-full text-left p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-all duration-200 hover:-translate-x-1 hover:border-pink-500/40 font-semibold text-sm flex items-center justify-between">
+                        <span>${idx + 1}. ${opt}</span>
+                        <i class="fa-solid fa-arrow-right text-xs opacity-0 group-hover:opacity-100 text-pink-500"></i>
+                    </button>
+                `;
+            });
+
+            document.getElementById('quiz-card-body').innerHTML = `
+                <div class="space-y-4">
+                    <span class="text-xs bg-pink-500/20 text-pink-400 font-bold px-3 py-1 rounded-full uppercase">Питання ${quizCurrentIdx + 1} з ${quizQuestions.length}</span>
+                    <h3 class="text-xl font-bold font-display text-white mt-2">${q.question}</h3>
+                    <div class="space-y-3 pt-2">
+                        ${optionsHtml}
+                    </div>
+                    <div class="pt-4 flex items-center gap-2 text-xs text-gray-400">
+                        <i class="fa-solid fa-lightbulb text-amber-400 animate-pulse"></i>
+                        <span>Підказка: ${q.hint}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(selectedIdx) {
+            const correctIdx = quizQuestions[quizCurrentIdx].correct;
+            
+            if (selectedIdx === correctIdx) {
+                quizScore++;
+            }
+
+            quizCurrentIdx++;
+            if (quizCurrentIdx < quizQuestions.length) {
+                renderQuizQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            document.getElementById('quiz-progress').style.width = '100%';
+            document.getElementById('quiz-card-body').classList.add('hidden');
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.classList.remove('hidden');
+
+            const scoreText = document.getElementById('result-score');
+            const emojiEl = document.getElementById('result-emoji');
+            const titleEl = document.getElementById('result-title');
+            const textEl = document.getElementById('result-text');
+
+            scoreText.innerText = `${quizScore} з ${quizQuestions.length}`;
+
+            if (quizScore === quizQuestions.length) {
+                emojiEl.innerText = "👑";
+                titleEl.innerText = "Почесний Ужгородець!";
+                textEl.innerText = "Ви бездоганно знаєте кожну вуличку, сакуру, легенду заснування та таємницю міста на річці Уж! Закарпаття пишається вами!";
+            } else if (quizScore >= 3) {
+                emojiEl.innerText = "🌸";
+                titleEl.innerText = "Ужгородський Мандрівник!";
+                textEl.innerText = "Прекрасний результат! Ви чудово знаєте історію та культуру Ужгорода, проте попереду ще є кілька дрібних таємниць.";
+            } else {
+                emojiEl.innerText = "☕";
+                titleEl.innerText = "Початківець-турист";
+                textEl.innerText = "Не хвилюйтеся! Ужгород завжди чекає на вас у гості, щоб пригостити кавою та детально показати свої прекрасні замки й пам'ятки!";
+            }
+        }
+
+        function resetQuiz() {
+            startQuiz();
+        }
+
+
+        // --- 7. MODALS ---
+        function showTipModal() {
+            const sc = sculpturesData[currentSculptureIndex];
+            document.getElementById('tip-modal-text').innerHTML = `
+                <strong>Як знайти скульптурку «${sc.title}»:</strong><br>
+                Локація: ${sc.location}.<br>
+                Орієнтир: ${sc.coords}. Шукайте уважно на поручнях та парканах поблизу річки!
+            `;
+            
+            const modal = document.getElementById('tip-modal');
+            modal.classList.remove('hidden', 'pointer-events-none');
+            setTimeout(() => modal.classList.add('opacity-100'), 10);
+        }
+
+        function hideTipModal() {
+            const modal = document.getElementById('tip-modal');
+            modal.classList.remove('opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden', 'pointer-events-none');
+            }, 300);
+        }
+
+        // --- 8. HISTORICAL TIMELINE DATA & INTERACTION ---
+        const historyEras = [
+            {
+                year: "872",
+                emoji: "🛡️",
+                subtitle: "Витоки та заснування (IX-XI ст.)",
+                title: "Епоха Князя Лаборця",
+                desc: "Ужгород (давній Унгвар) виник як форпост слов'янського племені білих хорватів на Замковій горі. Легендарний князь Лаборець заснував тут укріплене городище. У 896 році місто завоювали угорські племена, а сам Лаборець героїчно загинув. Згодом замок став важливою частиною Угорського королівства, але міські стіни бачили також і дружини Київської Русі.",
+                fact: "Перша письмова згадка про Ужгород під назвою 'Унгвар' міститься в угорській хроніці 'Gesta Hungarorum' та датується 903 роком.",
+                symbol: "🏰"
+            },
+            {
+                year: "1318",
+                emoji: "⚜️",
+                subtitle: "Династія Другетів (XIV-XVII ст.)",
+                title: "Італійське серце Унгвара",
+                desc: "У 1318 році король Угорщини дарує Ужгород та навколишні землі італійським графам Другетам. Цей рід правив містом понад 360 років! Вони повністю перебудували дерев'яну фортецю на кам'яний замок за останнім словом європейської фортифікації, запросивши італійських майстрів. Саме в цей період місто отримує свій герб із зображенням виноградної лози.",
+                fact: "У 1646 році в замковій церкві було проголошено Ужгородську унію — акт приєднання закарпатського духовенства до Римського престолу.",
+                symbol: "🍇"
+            },
+            {
+                year: "1775",
+                emoji: "👑",
+                subtitle: "Австрійська доба (XVIII-XIX ст.)",
+                title: "Часи реформ та класицизму",
+                desc: "Після Другетів місто переходить під владу австрійських Габсбургів. За часів імператриці Марії Терезії Ужгород стає центром новоствореної Мукачівської греко-католицької єпархії. Замок перетворюється на духовну семінарію, а місто починає бурхливо розвиватися: будуються барокові та класичні палаци, закладається ботанічний сад та перша пивоварня.",
+                fact: "У 1897 році через Ужгород проклали першу залізницю, що зв'язала місто зі Львовом, Чопом та Будапештом.",
+                symbol: "🏛️"
+            },
+            {
+                year: "1919",
+                emoji: "🇨🇿",
+                subtitle: "Чехословацький розквіт (1919-1938 рр.)",
+                title: "Народження модернізму та сакур",
+                desc: "Після Першої світової війни Закарпаття входить до складу Чехословаччини на правах автономії, а Ужгород стає його офіційною столицею. Чеські архітектори створюють унікальний урядовий квартал 'Галагов' у стилі функціоналізму та конструктивізму. Саме чехи, щоб укріпити болотисті береги річки Уж, висаджують перші японські сакури, які тепер є візитівкою міста.",
+                fact: "Тоді ж було побудовано найдовшу липову алею в Європі (2.2 км), яка захищала набережну від підтоплень річкою Уж.",
+                symbol: "🌸"
+            },
+            {
+                year: "1945",
+                emoji: "🧬",
+                subtitle: "Радянський період (1945-1991 рр.)",
+                title: "Індустріалізація та наука",
+                desc: "У 1945 році Ужгород разом із усім Закарпаттям офіційно стає частиною Радянської України. Місто суттєво розширює свої кордони на лівому березі річки Уж, де будуються нові спальні мікрорайони. Створюється Ужгородський державний університет, відкриваються потужні заводи (наприклад, приладобудівний). Ужгород стає важливим залізничним вузлом та західними воротами країни.",
+                fact: "У 1970 році в місті відкрили Музей народної архітектури та побуту — один із перших скансенів в Україні.",
+                symbol: "🔬"
+            },
+            {
+                year: "1991",
+                emoji: "🇺🇦",
+                subtitle: "Сучасна Україна (1991 - дотепер)",
+                title: "Європейське вікно та затишок",
+                desc: "Зі здобуттям Україною незалежності Ужгород відновлює свої історичні зв'язки з сусідніми європейськими країнами (Словаччиною, Угорщиною, Румунією, Польщею). Місто перетворюється на затишний туристичний центр. Відроджуються стародавні кав'ярні, відкривається безліч арт-просторів, з'являються перші міні-скульптурки. Сьогодні це місто унікальних фестивалів, гармонії культур та неймовірної весняної краси.",
+                fact: "Ужгород є найменшим обласним центром України, але при цьому межує безпосередньо з кордоном Європейського Союзу.",
+                symbol: "💙"
+            }
+        ];
+
+        function selectEra(index) {
+            const era = historyEras[index];
+            const card = document.getElementById('era-card');
+            const tabs = document.querySelectorAll('.era-tab');
+            
+            // Highlight selected tab
+            tabs.forEach((tab, tIdx) => {
+                if(tIdx === index) {
+                    tab.className = "era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/10 bg-pink-500 text-white transition-all shadow-lg shadow-pink-500/10";
+                } else {
+                    tab.className = "era-tab px-5 py-3 rounded-2xl text-xs md:text-sm font-bold border border-white/5 bg-white/5 hover:bg-white/10 text-gray-300 transition-all";
+                }
+            });
+
+            // Fade out
+            card.style.opacity = '0.3';
+            
+            setTimeout(() => {
+                document.getElementById('era-bg-year').innerText = era.year;
+                document.getElementById('era-emoji').innerText = era.emoji;
+                document.getElementById('era-subtitle').innerText = era.subtitle;
+                document.getElementById('era-title').innerText = era.title;
+                document.getElementById('era-desc').innerText = era.desc;
+                document.getElementById('era-fact').innerText = era.fact;
+                document.getElementById('era-symbol').innerText = era.symbol;
+                
+                // Fade in
+                card.style.opacity = '1';
+            }, 200);
+        }
+
+        // --- 9. STARTUP INITIALIZATION ---
+        // Initialize quiz automatically on load
+        startQuiz();
+        // Set first sculpture details
+        updateSculptureUI();
+        // Set first era details
+        selectEra(0);
+        // Set first story chapter
+        selectStoryChapter(0);
+    </script>
+</body>
+</html>
